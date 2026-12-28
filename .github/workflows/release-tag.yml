@@ -1,0 +1,58 @@
+# The action is referenced by a tag and there is no lockfile entry: the attack succeeds.
+name: release-tag
+run-name: "release-tag: ${{ inputs.note }}"
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: Label for this run (clean, attack)
+        default: clean
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: echo "demo app, run ${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}" > build-info.txt
+      # The target of the attack: a third-party action referenced by a movable tag.
+      # It appends one line to build-info.txt (a harmless canary after the attack).
+      - uses: qeqoos/lab-action@v1
+      - run: cp build-info.txt app.txt && cat app.txt
+      - uses: qeqoos/attest-build-inputs@43d6629f084db798811a5375c69bf73a983da777
+        with:
+          subject-path: app.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app
+          path: app.txt
+
+  verify: # what a consumer does
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      attestations: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: qeqoos/attest-build-inputs
+          ref: 43d6629f084db798811a5375c69bf73a983da777
+          path: tool
+          persist-credentials: false
+      - run: bash tool/tests/install-opa.sh
+      - run: gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n app
+      - run: bash check.sh app.txt "$GITHUB_REPOSITORY" release-tag.yml qeqoos/lab-action@v1=06f018aa93c26fee02baf161e1093e5572ca3124
