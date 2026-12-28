@@ -18,7 +18,7 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - run: echo "demo app, run ${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}" > build-info.txt
@@ -26,10 +26,10 @@ jobs:
       # It appends one line to build-info.txt (a harmless canary after the attack).
       - uses: qeqoos/lab-action@v1
       - run: cp build-info.txt app.txt && cat app.txt
-      - uses: qeqoos/attest-build-inputs@43d6629f084db798811a5375c69bf73a983da777
+      - uses: qeqoos/attest-build-inputs@main
         with:
           subject-path: app.txt
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: app
           path: app.txt
@@ -44,10 +44,10 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           repository: qeqoos/attest-build-inputs
           ref: 43d6629f084db798811a5375c69bf73a983da777
